@@ -1,0 +1,10 @@
+bin/
+obj/
+dist/
+build/
+libs/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo

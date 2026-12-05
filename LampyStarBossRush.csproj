@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>LampyStarBossRush</AssemblyName>
+    <RootNamespace>LampyStarBossRush</RootNamespace>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+
+    <!-- 本机游戏目录；仅 -p:DeployToGame=true 时使用 -->
+    <Sts2Dir>D:\SteamLibrary\steamapps\common\Slay the Spire 2</Sts2Dir>
+
+    <!-- 引用程序集：游戏 0.114.0 + RitsuLib 0.6.16（含 compat/0.114.0） -->
+    <GameLibDir>libs\game\0.114.0</GameLibDir>
+    <RitsuLibDir>libs\ritsu-0.114.0</RitsuLibDir>
+    <RitsuLibReferenceTarget>0.114.0</RitsuLibReferenceTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 只编译 mod_src/，避免把参考源码/工具脚本卷进程序集 -->
+    <Compile Include="mod_src\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="sts2">
+      <HintPath>$(GameLibDir)\sts2.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(GameLibDir)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="GodotSharp">
+      <HintPath>$(GameLibDir)\GodotSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SmartFormat">
+      <HintPath>$(GameLibDir)\SmartFormat.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Import Project="$(RitsuLibDir)\RitsuLib.References.props" />
+
+  <!-- 默认不部署；构建产物由 tools/pack.py + tools/install.ps1 处理。 -->
+  <Target Name="CopyModToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <Copy SourceFiles="$(OutputPath)$(AssemblyName).dll" DestinationFolder="$(Sts2Dir)/mods/$(AssemblyName)/" />
+    <Copy SourceFiles="$(AssemblyName).json" DestinationFolder="$(Sts2Dir)/mods/$(AssemblyName)/" />
+  </Target>
+
+</Project>
