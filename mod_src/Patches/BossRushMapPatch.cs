@@ -1,5 +1,7 @@
+using System.Linq;
 using HarmonyLib;
 using LampyStarBossRush.Modes;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
@@ -19,5 +21,7 @@ public static class BossRushMapPatch
         }
 
         __result = BossRushActMap.Create(__instance.Index);
+        Log.Info($"[LampyStarBossRush] map act={__instance.Index} rows={__result.GetRowCount()} " +
+                 $"points={string.Join(",", __result.GetAllMapPoints().Select(p => p.PointType))}");
     }
 }

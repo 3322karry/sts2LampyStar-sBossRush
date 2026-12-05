@@ -68,6 +68,26 @@ public static class BossRushAutoStartPatch
 
         if (System.Environment.GetEnvironmentVariable("BOSS_RUSH_DEBUG_BOSS") != "1")
         {
+            string? debugAct = System.Environment.GetEnvironmentVariable("BOSS_RUSH_DEBUG_ACT");
+            if (debugAct is "1" or "2" or "all")
+            {
+                if (debugAct is "1" or "all")
+                {
+                    await Task.Delay(1500);
+                    Log.Info("[LampyStarBossRush] debug act: entering act 2");
+                    await RunManager.Instance.EnterAct(1);
+                }
+
+                if (debugAct is "2" or "all")
+                {
+                    await Task.Delay(1500);
+                    Log.Info("[LampyStarBossRush] debug act: entering act 3");
+                    await RunManager.Instance.EnterAct(2);
+                }
+
+                return;
+            }
+
             return;
         }
 

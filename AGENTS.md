@@ -82,10 +82,14 @@ pwsh -File tools/install.ps1          # 先关游戏
 - 一层地图：涅奥 → ? → ? → 宝箱 → Boss → 火堆 → 商店 → ...，单路径；两个问号均进入事件，未遇怪。
 - Boss 节点图标为红底骷髅；Boss 战斗随机抽到 `CEREMONIAL_BEAST`。
 - Boss 血量日志：`CreateCreature monster=CEREMONIAL_BEAST encounter=CEREMONIAL_BEAST_BOSS/Boss active=True hp=262` → `scaled boss HP 262 -> 183`（0.7 取整）。
+- 二/三层地图生成已用 `BOSS_RUSH_DEBUG_ACT=all` 日志验证：
+  - `map act=0 rows=16 points=Unknown,Unknown,Treasure,(Boss,RestSite,Shop)×4`
+  - `map act=1 rows=23 points=Treasure,(Unknown,Boss,RestSite,Shop,Boss)×4,RestSite`
+  - `map act=2 rows=22 points=Unknown,Treasure,(Unknown,Boss,Boss,RestSite,Shop,Boss)×3,RestSite`
 
 尚未逐层实机：
 
-- 二层 / 三层完整地图序列与先古、宝箱、商店、Boss 数量。
+- 二层 / 三层完整走通（先古、宝箱、商店、Boss 战斗与幕间过渡）。
 - 多个不同 Boss 节点连续抽取、Boss 多阶段/召唤物缩放。
 - 30 选牌在非铁甲战士/Mod 角色下的卡池表现。
 - 存档继续（mid-run save/load）。
@@ -98,7 +102,7 @@ pwsh -File tools/install.ps1          # 先关游戏
 - `GameMode` 在 0.114 没有 `Custom`：本模组用 `GameMode.Standard` + `isCustomGame=true` + `BOSSRUSH-` seed 前缀标记。
 - 角色选择面板的 A9 显示是在 `InitializeSingleplayer` postfix 里设置的；若后续版本 UI 初始化顺序变化，需要复核。
 - Boss 地图节点使用自定义 `map_boss.tres`；`assets/**/*.tres` 是生成物，不入库，构建时由 `gen_tres.py` 生成。
-- 自动化测试环境变量：`BOSS_RUSH_AUTOSTART=1`（主菜单直接开一局，不保存）、`BOSS_RUSH_DEBUG_BOSS=1`（跳到第一个 Boss 节点）。正常游玩不会触发。
+- 自动化测试环境变量：`BOSS_RUSH_AUTOSTART=1`（主菜单直接开一局，不保存）、`BOSS_RUSH_DEBUG_BOSS=1`（跳到第一个 Boss 节点）、`BOSS_RUSH_DEBUG_ACT=all`（依次进入二、三层并打印地图序列）。正常游玩不会触发。
 
 ## 7. 下一步
 

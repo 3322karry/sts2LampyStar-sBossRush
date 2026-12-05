@@ -87,6 +87,7 @@ python -X utf8 tools/verify.py
 
 - `BOSS_RUSH_AUTOSTART=1`：从主菜单直接用铁甲战士开一局 Boss Rush（不保存），用于无人值守回归。
 - `BOSS_RUSH_DEBUG_BOSS=1`：配合 autostart，开跑后直接跳到当前幕第一个 Boss 节点，验证 Boss 池/血量。
+- `BOSS_RUSH_DEBUG_ACT=all`：配合 autostart，依次进入二、三层并打印地图序列，验证固定地图。
 
 正常游玩不会触发这些分支。
 
