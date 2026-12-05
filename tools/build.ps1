@@ -11,6 +11,8 @@ dotnet build LampyStarBossRush.csproj -c Release
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if (-not $SkipPack) {
+    python -X utf8 tools/gen_tres.py
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     python -X utf8 tools/pack.py
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     python -X utf8 tools/verify.py

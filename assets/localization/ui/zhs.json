@@ -1,4 +1,8 @@
 {
   "boss_rush.mode.title": "Boss Rush",
-  "boss_rush.mode.description": "在专属竞技场中连续挑战首领。"
+  "boss_rush.mode.description": "在专属竞技场中连续挑战首领。",
+  "boss_rush.neow.cards.title": "从 30 张牌中选择",
+  "boss_rush.neow.cards.description": "从 30 张牌中选择任意张加入牌库。",
+  "boss_rush.neow.cards.prompt": "选择任意张牌",
+  "boss_rush.neow.cards.done": "选中的卡牌已加入牌库。"
 }

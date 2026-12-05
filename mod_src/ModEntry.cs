@@ -19,10 +19,15 @@ public static class ModEntry
 
     private static Harmony? _harmony;
     private static I18N? _localization;
+    private static string? _locTableId;
 
     /// <summary>模组自有 UI 文本（pck 内 <c>localization/ui/{lang}.json</c>）。</summary>
     public static I18N Localization => _localization
         ?? throw new InvalidOperationException($"{ModInfo.ModId} localization is not initialized yet.");
+
+    /// <summary>I18N 桥接出的虚拟 LocTable ID，供 EventOption / CardSelectorPrefs 使用。</summary>
+    public static string LocTableId => _locTableId
+        ?? throw new InvalidOperationException($"{ModInfo.ModId} localization table is not initialized yet.");
 
     public static void Initialize()
     {
@@ -59,5 +64,7 @@ public static class ModEntry
             ModInfo.ModId,
             "ui",
             pckFolders: [LocalizationResourceFolder]);
+        RitsuLibFramework.RegisterI18NLocTableBridge(ModInfo.ModId, _localization);
+        _locTableId = RitsuLibFramework.GetI18NLocTableId(ModInfo.ModId);
     }
 }

@@ -1,104 +1,110 @@
-# Boss Rush 模式设计（初稿）
+# Boss Rush 模式设计（0.2.0 实现）
 
-> 状态：项目初始化阶段的接入点调研，玩法细节等需求确认。
 > 目标游戏：0.114.0；框架：RitsuLib 0.6.16。
+> 本文记录**已实现**的接入方式与约束，不再是最初的待确认草案。
 
-## 1. 目标
+## 1. 模式规则
 
-在《杀戮尖塔 2》中提供一个独立的 **Boss Rush** 模式：连续挑战首领（boss 竞技场），而不是标准的三幕爬塔。
+- 入口：主菜单 → 单人模式 → 轮播中的 **Boss Rush** 卡片。
+- 进阶固定 **A9**；开局金币 **+300**。
+- 三幕固定为密林 / 巢穴 / 荣耀，每幕只有一条路径：
+  - Act1：涅奥 → ? → ? → 宝箱 →（Boss → 火堆 → 商店）×4 → Boss
+  - Act2：先古 → 宝箱 →（? → Boss → 火堆 → 商店 → Boss）×4 → 火堆 → Boss
+  - Act3：先古 → ? → 宝箱 →（? → Boss → Boss → 火堆 → 商店 → Boss）×3 → 火堆 → Boss
+- 所有 Boss 战内敌方生物 HP ×0.7（含多阶段/召唤物）。
+- Boss 节点从当前幕的全部 Boss 池随机抽取（含 Mod Boss）。
+- ? 房间不会随机遇怪。
+- 涅奥额外选项：30 张牌中自选任意张加入牌库。
 
-具体规则（Boss 数量、顺序、间隔奖励、恢复、失败条件、难度层级）尚未确定。
+## 2. 关键 API 结论（0.114）
 
-## 2. 技术约束与接入点
+### 2.1 GameMode 没有 Custom
 
-### 2.1 游戏模式枚举不能扩展
+0.114 的 `GameMode` 只有 `None / Standard / Daily / Dread / Blitz`。自定义跑局实际是
+`GameMode.Standard` + `isCustomGame: true`。
 
-`MegaCrit.Sts2.Core.Runs.GameMode` 是固定枚举：
+本模组用 `GameMode.Standard` + `isCustomGame=true`，并用 **seed 前缀 `BOSSRUSH-`** 作为跨存档的模式标记。
+`RunState.Rng.StringSeed` 会随存档保存，读档后仍能识别。
 
-```csharp
-None, Standard, Daily, Custom
-```
+### 2.2 跑局入口
 
-给枚举加值需要 IL 级改写，风险高且会污染存档/网络判定。**结论：Boss Rush 在 API 层复用
-`GameMode.Custom`，用独立的 UI 入口 + 自定义 Act 列表表达“Boss Rush”语义。**
+- 主菜单卡片：`NSingleplayerSubmenu._Ready` postfix 复制 `%StandardButton`，插入 `%ButtonContainer` 的标准模式之后。
+- 点击卡片：设置 `BossRushMode.PendingCharacterSelect`，反射调用 `OpenCharacterSelect`。
+- 角色选择：`InitializeSingleplayer` postfix 标记该界面（`ConditionalWeakTable`）并把 `NAscensionPanel` 设为 9。
+- 出发：`BeginRun` prefix 写入 `BOSSRUSH-` seed、替换成三幕默认 Act；`NGame.StartNewSingleplayerRun` prefix 强制 `GameMode.Standard`、`isCustomGame=true`、A9、空 modifier。
 
-### 2.2 跑局构造
+### 2.3 固定地图
 
-单机跑局由 `NGame.StartNewSingleplayerRun(...)` 创建，接收：
+`ActModel.CreateMap` 是非虚方法，用 Harmony postfix 替换 `__result` 为 `BossRushActMap`。
 
-- 角色 `CharacterModel`
-- 是否保存
-- `IReadOnlyList<ActModel> acts`
-- `IReadOnlyList<ModifierModel> modifiers`
-- 种子、`GameMode`、Ascension 等级
+- `BossRushActMap : ActMap`，3 列、单列路径；每行一个点，行 0 为 Ancient，行 N+1 为 Boss。
+- 普通 Boss 节点使用 `MapPointType.Boss`；最终 Boss 用 `BossMapPoint`。
+- 原版 `NNormalMapPoint.IconName` 遇到 `Boss` 会抛 `ArgumentOutOfRangeException`，因此用 Prefix 换成
+  `"map_boss"`；`IconPath` / `OutlinePath` 再 Prefix 到 pck 内 `res://LampyStarBossRush/images/map/map_boss.tres`。
+- 地图保存：`SerializableActMap` 会保存点、父子关系、boss/start；读档走 `SavedActMap`，不需要重新生成。
 
-Boss Rush 的天然做法：
+### 2.4 Boss 池
 
-```csharp
-acts = [ new BossRushAct() /* 或 ModelDb 取注册后的实例 */ ];
-modifiers = [];
-gameMode = GameMode.Custom;
-```
+`ActModel.PullNextEncounter(RoomType.Boss)` postfix：
 
-这样不需要替换标准三幕的 Act 选择逻辑，也不会影响普通跑局。
+- `AllBossEncounters` 是 Act 的 `AllEncounters` 中 `RoomType == Boss` 的子集；RitsuLib 注册到该 Act 的 Mod Boss 会自动进入。
+- 用 `RunState.Rng.UpFront.NextItem` 抽取；调用 `SetBossEncounter` 同步顶栏 Boss 图标。
+- 当前允许同一 Boss 连续出现；需求未指定是否要避免重复。
 
-> 0.114 的实际方法签名需在实现前用反编译/反射复核；0.107 反编译源码中的参数顺序如上。
+### 2.5 Boss 血量
 
-### 2.3 模式入口（候选）
+`CombatState.CreateCreature` postfix：
 
-| 方案 | 做法 | 优点 | 风险 |
-| --- | --- | --- | --- |
-| A. 主菜单独立按钮（推荐） | Harmony postfix `NSingleplayerSubmenu`，插入 “Boss Rush” 按钮，点击后进入角色选择 → `StartNewSingleplayerRun` | 玩家一眼可见，符合“新模式”预期 | 需要复刻菜单按钮样式/本地化；手柄导航要测 |
-| B. 自定义模式 Modifier | 注册 `ModModifierTemplate`，在 Custom Run 里勾选 “Boss Rush” | 实现最省事，复用官方 Custom Run UI | 入口藏得深，不算“新模式” |
-| C. 替换标准流程 | 干预 Act 选择，把第一幕替换为 Boss Rush Act | 无新 UI | 影响普通跑局，风险最高 |
+- 条件：模式 active + `Encounter.RoomType == RoomType.Boss` + 新 Creature 是敌人。
+- 在 `SetUniqueMonsterHpValue` / `ScaleMonsterHpForMultiplayer` 之后执行，`MaxHp = round(MaxHp * 0.7)`，
+  `CurrentHp = MaxHp`；多阶段新生成的 Creature 同样缩放。
 
-推荐 A + B 组合：主入口用 A，B 作为调试/兼容入口。
+### 2.6 问号不遇怪
 
-### 2.4 内容注册
+`RunManager.RollRoomTypeFor` postfix：`MapPointType.Unknown` 且结果为 `Monster/Elite` 时改为
+`Event`（Event 被 blacklist 时退 Shop/Treasure）。这是对随机结果的兜底，不是替换整个 Unknown 逻辑。
 
-RitsuLib 侧需要新增：
+### 2.7 涅奥 30 选牌
 
-```csharp
-RitsuLibFramework.CreateContentPack(ModInfo.ModId)
-    .Act<BossRushAct>()
-    .ActEncounter<BossRushAct, BossRushEncounter>() // 或复用原版 Boss 遭遇
-    .Apply();
-```
+`Neow.GenerateInitialOptions` postfix 追加 `EventOption`（LocString 来自模组 I18N 虚拟表）。
 
-- `ModActTemplate`：定义章节的房间序列（Boss 遭遇、休息点、奖励）。
-- `ModEncounterTemplate`：如果复用原版 Boss，则只需在 Act 的房间列表里引用原版 `EncounterModel`，不必新建。
-- 原版 Boss 模型可通过 `ModelDb` 按 entry 取；具体入口待查（`ModelDb.Encounter<T>()` 或按 id）。
+回调：
+1. `CardCreationOptions.ForNonCombatWithUniformOdds([角色卡池, 无色卡池])`
+2. `CardFactory.CreateForReward(player, 30, options)`
+3. `CardSelectCmd.FromSimpleGridForRewards(new BlockingPlayerChoiceContext(), cards, player, prefs)`
+   - `CardSelectorPrefs(prompt, 0, 30) { Cancelable = true }`，支持任意张。
+4. 对每张选中牌 `CardPileCmd.Add(card, PileType.Deck)`。
+5. 反射调用 `EventModel.SetEventFinished(LocString)` 结束涅奥。
 
-### 2.5 存档 / 继续
+## 3. 文件映射
 
-- `RunState` 会序列化 Act 列表与房间进度；自定义 Act 的 `ModelId` 必须在读档时能解析。
-- 需要验证：Boss Rush 跑到一半退出 → 主菜单 Continue → 能回到正确房间。
-- 若模式使用独立存档槽/标记，建议通过 RitsuLib `RunSavedData` 槽位保存“Boss Rush 进度”，而不是改原版存档结构。
+| 文件 | 作用 |
+| --- | --- |
+| `Modes/BossRushMode.cs` | 常量、seed 前缀、A9/金币/倍率、`IsActive` |
+| `Modes/BossRushActMap.cs` | 三幕固定序列与单路径 MapPoint |
+| `Modes/BossRushCardChoice.cs` | 30 选牌 |
+| `Patches/BossRushMapPatch.cs` | 替换 ActMap |
+| `Patches/BossRushBossPoolPatch.cs` | Boss 池随机 |
+| `Patches/BossRushBossHpPatch.cs` | Boss HP ×0.7 |
+| `Patches/BossRushUnknownRoomPatch.cs` | ? 不遇怪 |
+| `Patches/BossRushNeowPatch.cs` | 涅奥额外选项 |
+| `Patches/BossRushRunStartPatch.cs` | 强制 A9 / 三幕 / 自定义标记 |
+| `Patches/BossRushStartingGoldPatch.cs` | +300 金币 |
+| `Patches/BossRushCharacterSelectPatch.cs` | 入口标记与 A9 面板 |
+| `Patches/BossRushMenuPatch.cs` | 主菜单卡片 |
+| `Patches/BossRushMapIconPatch.cs` | Boss 地图图标 |
+| `Patches/BossRushAutoStartPatch.cs` | 无人值守测试入口（env） |
 
-## 3. 待确认需求
+## 4. 已知限制
 
-1. **Boss 池**：只打本局三幕的最终 Boss？还是全部 Boss 随机/固定顺序？是否包含 Mod Boss？
-2. **数量与节奏**：一局几个 Boss？每场之间是否休息/回血/选牌/商店？
-3. **失败条件**：单场失败即结束，还是有限复活/生命共享？
-4. **奖励**：每场后给卡牌/遗物/药水？还是纯 Boss 连战、无奖励？
-5. **难度**：Ascension 如何映射？是否单独的 Boss Rush 难度层？
-6. **角色**：所有原版角色 + Mod 角色都可选？是否限定角色？
-7. **入口 UI**：主菜单独立按钮（推荐）还是 Custom Run modifier？按钮文案中英文？
-8. **多人**：是否支持联机？首版是否只做单人？
-9. **种子/每日**：是否需要固定种子挑战/排行榜？
-10. **解锁**：默认开放还是需要通关一次标准模式？
+- 二层/三层尚未逐层实机走通；序列已按需求编码。
+- 同一幕内 Boss 可重复；若需要“不重复/全局唯一”需再加每幕已用集合。
+- Boss 地图节点统一用骷髅图标，不显示具体 Boss 头像。
+- 仅单人；多人 lobby 未适配。
+- Neow 30 选牌使用角色卡池 + 无色卡池；Mod 角色的卡池通过 `player.Character.CardPool` 自动适配。
+- `RunState.Rng.UpFront` 被 Boss 抽取消耗，可能与原版“预留随机数”语义有细微差异；不影响可玩性。
 
-## 4. 建议的实现顺序
+## 5. 测试入口
 
-1. 用原版 Boss 遭遇 + 固定 3 连战做最小可玩版本（无奖励、战斗间满血）。
-2. 接主菜单入口与中英文文案。
-3. 加战斗间奖励/恢复选项。
-4. 存档继续与 Ascension。
-5. 再按需求扩展 Boss 池与难度曲线。
-
-## 5. 当前已落地
-
-- `Modes/BossRushMode.cs`：模式 id / 本地化 key。
-- `ModEntry.cs`：content pack 入口已就位（0 个注册步骤）。
-- `assets/localization/ui/{eng,zhs}.json`：模式标题与描述。
-- 构建/打包/安装/校验工具链。
+- `BOSS_RUSH_AUTOSTART=1`：主菜单直接用铁甲战士开一局（不保存）。
+- `BOSS_RUSH_DEBUG_BOSS=1`：开跑后跳到当前幕第一个 Boss 节点，快速验证 Boss 池/血量。
