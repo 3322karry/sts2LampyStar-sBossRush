@@ -1,6 +1,6 @@
 # AGENTS.md — LampyStar's Boss Rush 项目记忆
 
-> 新会话接手先读本文件，再读 `docs/DESIGN.md`。最后更新：2026-12-06（0.2.0 首版可玩）。
+> 新会话接手先读本文件，再读 `docs/DESIGN.md`。最后更新：2026-12-06（0.3.0 规则收紧）。
 
 ## 1. 项目概览
 
@@ -9,7 +9,7 @@
 - **Mod id / 程序集 / pck 根目录**：`LampyStarBossRush`；pck 内路径统一 `res://LampyStarBossRush/...`。
 - **目标游戏**：0.114.0（`sts2.dll` 10,700,288 B）。
 - **RitsuLib**：0.6.16，引用 `compat/0.114.0`。
-- **当前版本**：0.2.0（首版可玩：固定地图 + Boss 池 + 血量 0.7 + A9 + 金币 + 涅奥 30 选牌）。
+- **当前版本**：0.3.0（Boss Rush 可玩：固定地图 + Boss 池 + 分层血量倍率 + A9 + 金币 + 涅奥 30 选牌 + 遗物/负面事件过滤）。
 
 ### 路径
 
@@ -30,13 +30,15 @@
 - 开局金币 **+300**（`RunState.CreateForNewRun` postfix）。
 - 三幕固定 `OVERGROWTH / HIVE / GLORY`，`ActModel.CreateMap` postfix 返回 `BossRushActMap`。
 - 固定单路径（`BossRushActMap.PatternFor`）：
-  - Act1 `??T (BRS)^4`
-  - Act2 `T (?BRSB)^4 R`
-  - Act3 `?T (?BBRSB)^3 R`
-  - 最终 Boss 由 `BossMapPoint` 表示。
+  - Act1 `??T (B R ?? S)^4`
+  - Act2 `T (? B R ?? S B)^4 R`
+  - Act3 `?T (? B B R ?? S B)^3 R`
+  - 最终 Boss 由 `BossMapPoint` 表示；每个循环商店前两个问号。
 - 每个 Boss 节点：`ActModel.PullNextEncounter(Boss)` postfix 从 `AllBossEncounters` 随机（含 Mod Boss），并 `SetBossEncounter` 同步顶栏。
-- Boss 战内所有敌方 `Creature`：`CombatState.CreateCreature` postfix 将 HP ×0.7（`Math.Round(..., AwayFromZero)`，至少 1）。
+- Boss 战内所有敌方 `Creature`：`CombatState.CreateCreature` postfix 将 HP 分层缩放：Act1/2 ×0.7，Act3 ×0.65（`Math.Round(..., AwayFromZero)`，至少 1）。
 - 问号：`RunManager.RollRoomTypeFor` postfix，Monster/Elite → Event（Event 被 ban 时退 Shop/Treasure）。
+- 负面事件：`ActModel.GenerateRooms(RunState)` postfix 从 `RoomSet.events` 删除 `BossRushMode.BlockedEventIds` 中的事件（伤害/诅咒/最大生命损失/强制战斗/明显亏损）。
+- 遗物过滤：`RelicModel.IsAllowed` / `IsAllowedAtNeow` / `get_IsAllowedInShops` postfix 屏蔽 `JUZU_BRACELET`、`FISHING_ROD`、`PRAYER_WHEEL`；奖励、涅奥、商店三处均生效。
 - 涅奥：`Neow.GenerateInitialOptions` postfix 追加「从 30 张牌中选择」；`CardSelectCmd.FromSimpleGridForRewards` + `CardPileCmd.Add(..., Deck)`。
 - Boss 地图节点图标：普通节点 `PointType.Boss` 在原版会抛异常，Prefix 换成 pck 内 `map_boss.tres`（红底骷髅 + 金边）。
 
@@ -74,18 +76,21 @@ pwsh -File tools/install.ps1          # 先关游戏
 
 已确认：
 
-- 模组加载：`LampyStar's Boss Rush 0.2.0 initialized (mode=boss_rush, i18n=True)`。
+- 模组加载：`LampyStar's Boss Rush 0.3.0 initialized (mode=boss_rush, i18n=True)`。
 - 主菜单卡片：单人模式轮播出现「Boss Rush / 在专属竞技场中连续挑战首领。」，点击可进入角色选择。
 - 角色选择面板显示 A9；开跑日志 `starting run: seed=BOSSRUSH-..., ascension=9`。
 - 顶栏：A9 图标、金币 399（99+300）、seed `BOSSRUSH-...`。
 - 涅奥额外选项出现并可打开 30 张牌网格，选择后加入牌库并结束事件。
-- 一层地图：涅奥 → ? → ? → 宝箱 → Boss → 火堆 → 商店 → ...，单路径；两个问号均进入事件，未遇怪。
+- 一层地图：涅奥 → ? → ? → 宝箱 → Boss → 火堆 → ? → ? → 商店 → ...，单路径；问号均进入事件，未遇怪。
 - Boss 节点图标为红底骷髅；Boss 战斗随机抽到 `CEREMONIAL_BEAST`。
 - Boss 血量日志：`CreateCreature monster=CEREMONIAL_BEAST encounter=CEREMONIAL_BEAST_BOSS/Boss active=True hp=262` → `scaled boss HP 262 -> 183`（0.7 取整）。
-- 二/三层地图生成已用 `BOSS_RUSH_DEBUG_ACT=all` 日志验证：
-  - `map act=0 rows=16 points=Unknown,Unknown,Treasure,(Boss,RestSite,Shop)×4`
-  - `map act=1 rows=23 points=Treasure,(Unknown,Boss,RestSite,Shop,Boss)×4,RestSite`
-  - `map act=2 rows=22 points=Unknown,Treasure,(Unknown,Boss,Boss,RestSite,Shop,Boss)×3,RestSite`
+- 二/三层地图生成已用 `BOSS_RUSH_DEBUG_ACT=all` 日志验证（0.3.0 新序列）：
+  - `map act=0 rows=24 points=Unknown,Unknown,Treasure,(Boss,RestSite,Unknown,Unknown,Shop)×4`
+  - `map act=1 rows=31 points=Treasure,(Unknown,Boss,RestSite,Unknown,Unknown,Shop,Boss)×4,RestSite`
+  - `map act=2 rows=28 points=Unknown,Treasure,(Unknown,Boss,Boss,RestSite,Unknown,Unknown,Shop,Boss)×3,RestSite`
+- 事件过滤日志：act1 `37 -> 18`、act2 `36 -> 20`、act3 `32 -> 15`（负事件剔除后剩余）。
+- 遗物过滤 debug 读数：`JUZU_BRACELET allowed=False shops=False`、`FISHING_ROD allowed=False shops=False`、`PRAYER_WHEEL allowed=False shops=False`。
+- Act3 Boss 血量：`scaled boss HP act=3 535 x 0.65 -> 348`。
 
 尚未逐层实机：
 
@@ -102,12 +107,14 @@ pwsh -File tools/install.ps1          # 先关游戏
 - `GameMode` 在 0.114 没有 `Custom`：本模组用 `GameMode.Standard` + `isCustomGame=true` + `BOSSRUSH-` seed 前缀标记。
 - 角色选择面板的 A9 显示是在 `InitializeSingleplayer` postfix 里设置的；若后续版本 UI 初始化顺序变化，需要复核。
 - Boss 地图节点使用自定义 `map_boss.tres`；`assets/**/*.tres` 是生成物，不入库，构建时由 `gen_tres.py` 生成。
-- 自动化测试环境变量：`BOSS_RUSH_AUTOSTART=1`（主菜单直接开一局，不保存）、`BOSS_RUSH_DEBUG_BOSS=1`（跳到第一个 Boss 节点）、`BOSS_RUSH_DEBUG_ACT=all`（依次进入二、三层并打印地图序列）。正常游玩不会触发。
+- 负面事件清单是人工维护的 `BossRushMode.BlockedEventIds`，按「伤害/诅咒/最大生命损失/强制战斗/明显亏损」归类；如果用户认为某个事件不该算负面，删掉对应 id 即可。
+- “对特定小怪生效的遗物”当前落实为 `FISHING_ROD`（普通战斗升级）与 `PRAYER_WHEEL`（普通敌人额外奖励），另加 `JUZU_BRACELET`；若用户指其他遗物，改 `BlockedRelicIds`。
+- 自动化测试环境变量：`BOSS_RUSH_AUTOSTART=1`（主菜单直接开一局，不保存）、`BOSS_RUSH_DEBUG_BOSS=1`（跳到当前幕第一个 Boss 节点）、`BOSS_RUSH_DEBUG_ACT=1|2|3|all`（依次进入二/三层并打印地图序列）、`BOSS_RUSH_DEBUG_FILTERS=1`（打印被屏蔽遗物的 IsAllowed/商店读数）。正常游玩不会触发。
 
 ## 7. 下一步
 
 1. 实机走通二、三层，确认每条序列的房间数与先古/宝箱位置。
-2. 验证多阶段 Boss（如 Eternatus/Mod Boss）每个形态都被 ×0.7。
+2. 验证多阶段 Boss（如 Eternatus/Mod Boss）每个形态都按当前幕倍率缩放（Act1/2 ×0.7，Act3 ×0.65）。
 3. 处理 Boss 节点重复抽取（是否允许同一 Boss 连续出现，需求未指定）。
 4. 评估存档继续、多人模式、Boss 难度曲线。
 5. 可选：把 Boss 节点图标按当前幕 Boss 换成专属头像。

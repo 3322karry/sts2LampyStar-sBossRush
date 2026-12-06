@@ -29,11 +29,13 @@ public static class BossRushBossHpPatch
         }
 
         int original = __result.MaxHp;
+        int actIndex = __instance.RunState.CurrentActIndex;
+        decimal multiplier = BossRushMode.BossHpMultiplierForAct(actIndex);
         int hp = Math.Max(1, (int)Math.Round(
-            original * BossRushMode.BossHpMultiplier,
+            original * multiplier,
             MidpointRounding.AwayFromZero));
         __result.SetMaxHpInternal(hp);
         __result.SetCurrentHpInternal(hp);
-        Log.Info($"[LampyStarBossRush] scaled boss HP {original} -> {hp}");
+        Log.Info($"[LampyStarBossRush] scaled boss HP act={actIndex + 1} {original} x {multiplier} -> {hp}");
     }
 }

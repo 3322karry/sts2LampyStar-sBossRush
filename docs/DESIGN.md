@@ -8,12 +8,13 @@
 - 入口：主菜单 → 单人模式 → 轮播中的 **Boss Rush** 卡片。
 - 进阶固定 **A9**；开局金币 **+300**。
 - 三幕固定为密林 / 巢穴 / 荣耀，每幕只有一条路径：
-  - Act1：涅奥 → ? → ? → 宝箱 →（Boss → 火堆 → 商店）×4 → Boss
-  - Act2：先古 → 宝箱 →（? → Boss → 火堆 → 商店 → Boss）×4 → 火堆 → Boss
-  - Act3：先古 → ? → 宝箱 →（? → Boss → Boss → 火堆 → 商店 → Boss）×3 → 火堆 → Boss
-- 所有 Boss 战内敌方生物 HP ×0.7（含多阶段/召唤物）。
+  - Act1：涅奥 → ? → ? → 宝箱 →（Boss → 火堆 → ? → ? → 商店）×4 → Boss
+  - Act2：先古 → 宝箱 →（? → Boss → 火堆 → ? → ? → 商店 → Boss）×4 → 火堆 → Boss
+  - Act3：先古 → ? → 宝箱 →（? → Boss → Boss → 火堆 → ? → ? → 商店 → Boss）×3 → 火堆 → Boss
+- 所有 Boss 战内敌方生物 HP：一、二层 ×0.7，三层 ×0.65（含多阶段/召唤物）。
 - Boss 节点从当前幕的全部 Boss 池随机抽取（含 Mod Boss）。
-- ? 房间不会随机遇怪。
+- ? 房间不会随机遇怪；同时从事件池剔除负面事件（伤害/诅咒/最大生命损失/强制战斗/明显亏损）。
+- 屏蔽佛珠手链（? 不再遇怪，失去意义）与只在普通小怪战斗生效的钓鱼竿 / 祈祷轮。
 - 涅奥额外选项：30 张牌中自选任意张加入牌库。
 
 ## 2. 关键 API 结论（0.114）
@@ -38,6 +39,10 @@
 `ActModel.CreateMap` 是非虚方法，用 Harmony postfix 替换 `__result` 为 `BossRushActMap`。
 
 - `BossRushActMap : ActMap`，3 列、单列路径；每行一个点，行 0 为 Ancient，行 N+1 为 Boss。
+- 三幕序列（每个循环商店前两个问号）：
+  - Act1 `??T (B R ?? S)^4`
+  - Act2 `T (? B R ?? S B)^4 R`
+  - Act3 `?T (? B B R ?? S B)^3 R`
 - 普通 Boss 节点使用 `MapPointType.Boss`；最终 Boss 用 `BossMapPoint`。
 - 原版 `NNormalMapPoint.IconName` 遇到 `Boss` 会抛 `ArgumentOutOfRangeException`，因此用 Prefix 换成
   `"map_boss"`；`IconPath` / `OutlinePath` 再 Prefix 到 pck 内 `res://LampyStarBossRush/images/map/map_boss.tres`。
@@ -56,8 +61,9 @@
 `CombatState.CreateCreature` postfix：
 
 - 条件：模式 active + `Encounter.RoomType == RoomType.Boss` + 新 Creature 是敌人。
-- 在 `SetUniqueMonsterHpValue` / `ScaleMonsterHpForMultiplayer` 之后执行，`MaxHp = round(MaxHp * 0.7)`，
-  `CurrentHp = MaxHp`；多阶段新生成的 Creature 同样缩放。
+- 在 `SetUniqueMonsterHpValue` / `ScaleMonsterHpForMultiplayer` 之后执行，
+  `MaxHp = round(MaxHp * BossHpMultiplierForAct(CurrentActIndex))`，`CurrentHp = MaxHp`；
+  一、二层 0.7，三层 0.65；多阶段新生成的 Creature 同样缩放。
 
 ### 2.6 问号不遇怪
 
@@ -76,6 +82,18 @@
 4. 对每张选中牌 `CardPileCmd.Add(card, PileType.Deck)`。
 5. 反射调用 `EventModel.SetEventFinished(LocString)` 结束涅奥。
 
+### 2.8 遗物过滤
+
+`RelicModel.IsAllowed` / `IsAllowedAtNeow` / `get_IsAllowedInShops` postfix：
+Boss Rush 下把 `JUZU_BRACELET`、`FISHING_ROD`、`PRAYER_WHEEL` 判为不可用。
+覆盖奖励抓取、涅奥选项、商店库存三处；名单在 `BossRushMode.BlockedRelicIds`。
+
+### 2.9 负面事件过滤
+
+`ActModel.GenerateRooms(RunState)` postfix 直接裁剪 `RoomSet.events`：
+删除 `BossRushMode.BlockedEventIds` 中的事件（伤害/诅咒/最大生命损失/强制战斗/明显亏损）。
+剩余事件通过 `EnsureNextEventIsValid` / `PullNextEvent` 正常抽取；事件不足时原版允许重复。
+
 ## 3. 文件映射
 
 | 文件 | 作用 |
@@ -85,8 +103,10 @@
 | `Modes/BossRushCardChoice.cs` | 30 选牌 |
 | `Patches/BossRushMapPatch.cs` | 替换 ActMap |
 | `Patches/BossRushBossPoolPatch.cs` | Boss 池随机 |
-| `Patches/BossRushBossHpPatch.cs` | Boss HP ×0.7 |
+| `Patches/BossRushBossHpPatch.cs` | Boss HP 分层 ×0.7 / 三层 ×0.65 |
 | `Patches/BossRushUnknownRoomPatch.cs` | ? 不遇怪 |
+| `Patches/BossRushEventFilterPatch.cs` | 从事件池剔除负面事件 |
+| `Patches/BossRushRelicFilterPatch.cs` | 屏蔽佛珠/钓鱼竿/祈祷轮 |
 | `Patches/BossRushNeowPatch.cs` | 涅奥额外选项 |
 | `Patches/BossRushRunStartPatch.cs` | 强制 A9 / 三幕 / 自定义标记 |
 | `Patches/BossRushStartingGoldPatch.cs` | +300 金币 |
@@ -97,7 +117,9 @@
 
 ## 4. 已知限制
 
-- 二层/三层完整走通尚未实机；但 `BOSS_RUSH_DEBUG_ACT=all` 已打印三幕地图生成结果，房间序列与需求一致。
+- 二层/三层完整走通尚未实机；但 `BOSS_RUSH_DEBUG_ACT=all` 已打印三幕地图生成结果（含新增问号），房间序列与需求一致。
+- 负面事件清单是人工维护的保守列表；判定口径为「会造成伤害/诅咒/最大生命损失/强制战斗/明显亏损」。
+- “对特定小怪生效的遗物”当前落实为钓鱼竿（普通战斗升级）与祈祷轮（普通敌人额外奖励）；若指其他遗物，改 `BlockedRelicIds`。
 - 同一幕内 Boss 可重复；若需要“不重复/全局唯一”需再加每幕已用集合。
 - Boss 地图节点统一用骷髅图标，不显示具体 Boss 头像。
 - 仅单人；多人 lobby 未适配。
@@ -109,3 +131,4 @@
 - `BOSS_RUSH_AUTOSTART=1`：主菜单直接用铁甲战士开一局（不保存）。
 - `BOSS_RUSH_DEBUG_BOSS=1`：开跑后跳到当前幕第一个 Boss 节点，快速验证 Boss 池/血量。
 - `BOSS_RUSH_DEBUG_ACT=all`：开跑后依次进入二、三层，日志输出每幕地图点序列。
+- `BOSS_RUSH_DEBUG_FILTERS=1`：打印被屏蔽遗物的 `IsAllowed` / 商店可用读数。

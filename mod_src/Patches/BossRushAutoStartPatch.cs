@@ -66,28 +66,38 @@ public static class BossRushAutoStartPatch
             isCustomGame: true,
             BossRushMode.AscensionLevel);
 
+        string? debugAct = System.Environment.GetEnvironmentVariable("BOSS_RUSH_DEBUG_ACT");
+        if (debugAct is "1" or "2" or "3" or "all")
+        {
+            await Task.Delay(1500);
+            Log.Info("[LampyStarBossRush] debug act: entering act 2");
+            await RunManager.Instance.EnterAct(1);
+
+            if (debugAct is "2" or "3" or "all")
+            {
+                await Task.Delay(1500);
+                Log.Info("[LampyStarBossRush] debug act: entering act 3");
+                await RunManager.Instance.EnterAct(2);
+            }
+        }
+
+        if (System.Environment.GetEnvironmentVariable("BOSS_RUSH_DEBUG_FILTERS") == "1")
+        {
+            RunState? filterState = RunManager.Instance.DebugOnlyGetState();
+            if (filterState != null)
+            {
+                foreach (string relicId in BossRushMode.BlockedRelicIds)
+                {
+                    RelicModel? relic = ModelDb.AllRelics.FirstOrDefault(r => r.Id.Entry == relicId);
+                    Log.Info(relic == null
+                        ? $"[LampyStarBossRush] filter relic {relicId} MISSING"
+                        : $"[LampyStarBossRush] filter relic {relicId} allowed={relic.IsAllowed(filterState)} shops={relic.IsAllowedInShops}");
+                }
+            }
+        }
+
         if (System.Environment.GetEnvironmentVariable("BOSS_RUSH_DEBUG_BOSS") != "1")
         {
-            string? debugAct = System.Environment.GetEnvironmentVariable("BOSS_RUSH_DEBUG_ACT");
-            if (debugAct is "1" or "2" or "all")
-            {
-                if (debugAct is "1" or "all")
-                {
-                    await Task.Delay(1500);
-                    Log.Info("[LampyStarBossRush] debug act: entering act 2");
-                    await RunManager.Instance.EnterAct(1);
-                }
-
-                if (debugAct is "2" or "all")
-                {
-                    await Task.Delay(1500);
-                    Log.Info("[LampyStarBossRush] debug act: entering act 3");
-                    await RunManager.Instance.EnterAct(2);
-                }
-
-                return;
-            }
-
             return;
         }
 
@@ -100,7 +110,7 @@ public static class BossRushAutoStartPatch
             return;
         }
 
-        Log.Info($"[LampyStarBossRush] debug boss: jumping to {bossPoint.coord}");
+        Log.Info($"[LampyStarBossRush] debug boss act={state!.CurrentActIndex + 1} jumping to {bossPoint.coord}");
         await RunManager.Instance.EnterMapCoordDebug(
             bossPoint.coord,
             RoomType.Boss,

@@ -7,6 +7,6 @@ public static class ModInfo
 {
     public const string ModId = "LampyStarBossRush";
     public const string ModName = "LampyStar's Boss Rush";
-    public const string Version = "0.2.0";
+    public const string Version = "0.3.0";
     public const string Author = "LampyStar_灯星兰";
 }
