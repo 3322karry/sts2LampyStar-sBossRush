@@ -6,7 +6,8 @@
 - 作者：LampyStar_灯星兰
 - 目标游戏：**0.114.0**
 - RitsuLib：**0.6.16**（`compat/0.114.0`）
-- 当前版本：`0.3.0`（Boss Rush 首版可玩 + 规则收紧）
+- 当前版本：`0.3.1`
+- Steam Workshop：[LampyStar's Boss Rush](https://steamcommunity.com/sharedfiles/filedetails/?id=3851655751)（item `3851655751`）
 
 ## 模式规则（已实现）
 
@@ -21,7 +22,7 @@
 - 每个 Boss 节点从**当前幕的全部 Boss 池**随机抽取（含 RitsuLib Mod Boss）。
 - 问号房间**不会随机遇怪**：原本会 roll 到普通/精英战斗时改为事件；同时从事件池剔除负面事件（伤害/诅咒/最大生命损失/强制战斗/明显亏损）。
 - 屏蔽 **佛珠手链**（问号已不会遇怪，失去意义）与只在普通小怪战斗中生效的 **钓鱼竿 / 祈祷轮**；奖励、涅奥选项、商店三处都过滤。
-- 涅奥额外提供一个选项：**从 30 张牌中选择任意张加入牌库**（角色卡池 + 无色卡池）。
+- 涅奥额外提供一个选项：**从 30 张牌中选择任意张加入牌库**（仅角色卡池，不含无色卡）。
 
 ## 当前状态
 
@@ -91,8 +92,17 @@ python -X utf8 tools/verify.py
 - `BOSS_RUSH_AUTOSTART=1`：从主菜单直接用铁甲战士开一局 Boss Rush（不保存），用于无人值守回归。
 - `BOSS_RUSH_DEBUG_BOSS=1`：配合 autostart，开跑后直接跳到当前幕第一个 Boss 节点，验证 Boss 池/血量。
 - `BOSS_RUSH_DEBUG_ACT=all`：配合 autostart，依次进入二、三层并打印地图序列，验证固定地图。
+- `BOSS_RUSH_DEBUG_FILTERS=1`：打印被屏蔽遗物的 `IsAllowed` / 商店可用读数。
 
 正常游玩不会触发这些分支。
+
+## Steam Workshop
+
+已发布：[LampyStar's Boss Rush](https://steamcommunity.com/sharedfiles/filedetails/?id=3851655751)（item `3851655751`，public）。
+
+- 上传工作区：`D:\vibeprograms\ModUploader-win-x64\LampyStarBossRush`
+- 内容：`LampyStarBossRush.dll / .json / .pck`（163,017 B），封面 `image.png`。
+- 工坊 manifest 的 RitsuLib 依赖由模组 manifest 的 `dependencies` 保证；工坊依赖字段当前为空（上传器对非空数组解析失败，条目不依赖该字段加载）。
 
 ## 文档
 

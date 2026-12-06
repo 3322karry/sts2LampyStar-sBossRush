@@ -13,7 +13,6 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -39,10 +38,11 @@ public static class BossRushCardChoice
 
         var options = CardCreationOptions.ForNonCombatWithUniformOdds(
         [
-            player.Character.CardPool,
-            ModelDb.CardPool<ColorlessCardPool>()
+            player.Character.CardPool
         ]);
         List<CardCreationResult> cards = CardFactory.CreateForReward(player, BossRushMode.NeowCardCount, options).ToList();
+        Log.Info($"[LampyStarBossRush] Neow cards generated={cards.Count} " +
+                 $"pools={string.Join(",", cards.Select(c => c.Card.Pool.Id.Entry).Distinct())}");
         if (cards.Count == 0)
         {
             Log.Error("[LampyStarBossRush] Neow card choice: generated 0 cards");

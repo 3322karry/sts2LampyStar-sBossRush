@@ -3,7 +3,7 @@
   "name": "LampyStar's Boss Rush",
   "author": "LampyStar_灯星兰",
   "description": "A dedicated Boss Rush arena mode for Slay the Spire 2, built on RitsuLib.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "has_pck": true,
   "has_dll": true,
   "affects_gameplay": true,

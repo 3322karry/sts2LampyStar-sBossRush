@@ -1,6 +1,6 @@
 # AGENTS.md — LampyStar's Boss Rush 项目记忆
 
-> 新会话接手先读本文件，再读 `docs/DESIGN.md`。最后更新：2026-12-06（0.3.0 规则收紧）。
+> 新会话接手先读本文件，再读 `docs/DESIGN.md`。最后更新：2026-12-06（0.3.1 涅奥选牌去掉无色）。
 
 ## 1. 项目概览
 
@@ -9,7 +9,7 @@
 - **Mod id / 程序集 / pck 根目录**：`LampyStarBossRush`；pck 内路径统一 `res://LampyStarBossRush/...`。
 - **目标游戏**：0.114.0（`sts2.dll` 10,700,288 B）。
 - **RitsuLib**：0.6.16，引用 `compat/0.114.0`。
-- **当前版本**：0.3.0（Boss Rush 可玩：固定地图 + Boss 池 + 分层血量倍率 + A9 + 金币 + 涅奥 30 选牌 + 遗物/负面事件过滤）。
+- **当前版本**：0.3.1（Boss Rush 可玩：固定地图 + Boss 池 + 分层血量倍率 + A9 + 金币 + 涅奥 30 选牌 + 遗物/负面事件过滤；涅奥选牌仅角色卡池）。
 
 ### 路径
 
@@ -39,7 +39,7 @@
 - 问号：`RunManager.RollRoomTypeFor` postfix，Monster/Elite → Event（Event 被 ban 时退 Shop/Treasure）。
 - 负面事件：`ActModel.GenerateRooms(RunState)` postfix 从 `RoomSet.events` 删除 `BossRushMode.BlockedEventIds` 中的事件（伤害/诅咒/最大生命损失/强制战斗/明显亏损）。
 - 遗物过滤：`RelicModel.IsAllowed` / `IsAllowedAtNeow` / `get_IsAllowedInShops` postfix 屏蔽 `JUZU_BRACELET`、`FISHING_ROD`、`PRAYER_WHEEL`；奖励、涅奥、商店三处均生效。
-- 涅奥：`Neow.GenerateInitialOptions` postfix 追加「从 30 张牌中选择」；`CardSelectCmd.FromSimpleGridForRewards` + `CardPileCmd.Add(..., Deck)`。
+- 涅奥：`Neow.GenerateInitialOptions` postfix 追加「从 30 张牌中选择」；`CardSelectCmd.FromSimpleGridForRewards` + `CardPileCmd.Add(..., Deck)`；0.3.1 起只用 `player.Character.CardPool`（不含无色）。
 - Boss 地图节点图标：普通节点 `PointType.Boss` 在原版会抛异常，Prefix 换成 pck 内 `map_boss.tres`（红底骷髅 + 金边）。
 
 ## 3. 目录与构建
@@ -58,6 +58,7 @@
   - `pack.py`：stage `assets/` 到 `build/pck_root/LampyStarBossRush/`，生成 PCK。
   - `install.ps1`：备份并安装到游戏 `mods/`。
   - `gen_boss_icon.py`：生成 64×64 Boss 地图图标。
+  - `make_workshop_image.py`：生成 512×512 Steam 工坊封面。
   - `restore-ritsulib.ps1`：回滚 2026-12-05 的 RitsuLib 升级。
 
 ## 4. 命令
@@ -76,11 +77,11 @@ pwsh -File tools/install.ps1          # 先关游戏
 
 已确认：
 
-- 模组加载：`LampyStar's Boss Rush 0.3.0 initialized (mode=boss_rush, i18n=True)`。
+- 模组加载：`LampyStar's Boss Rush 0.3.1 initialized (mode=boss_rush, i18n=True)`。
 - 主菜单卡片：单人模式轮播出现「Boss Rush / 在专属竞技场中连续挑战首领。」，点击可进入角色选择。
 - 角色选择面板显示 A9；开跑日志 `starting run: seed=BOSSRUSH-..., ascension=9`。
 - 顶栏：A9 图标、金币 399（99+300）、seed `BOSSRUSH-...`。
-- 涅奥额外选项出现并可打开 30 张牌网格，选择后加入牌库并结束事件。
+- 涅奥额外选项出现并可打开 30 张牌网格，选择后加入牌库并结束事件；0.3.1 日志 `Neow cards generated=30 pools=CHAOS_IRONCLAD_CARD_POOL`（仅角色卡池，无无色）。
 - 一层地图：涅奥 → ? → ? → 宝箱 → Boss → 火堆 → ? → ? → 商店 → ...，单路径；问号均进入事件，未遇怪。
 - Boss 节点图标为红底骷髅；Boss 战斗随机抽到 `CEREMONIAL_BEAST`。
 - Boss 血量日志：`CreateCreature monster=CEREMONIAL_BEAST encounter=CEREMONIAL_BEAST_BOSS/Boss active=True hp=262` → `scaled boss HP 262 -> 183`（0.7 取整）。
@@ -127,3 +128,13 @@ pwsh -File tools/install.ps1          # 先关游戏
 - 不要在 `ModEntry` 里吞掉注册异常；保留 `Log.Error` 并 rethrow。
 - 不要给未注册模型使用与已有模型重名的类名（`DuplicateModelException` 会启动失败）。
 - 不要删除 `BossRushMode.SeedPrefix` 或改变其格式；它同时是存档模式标记。
+
+## 9. Steam Workshop 发布记录
+
+- 条目：**3851655751** `LampyStar's Boss Rush`，public，2026-12-06 首发 v0.3.1。
+- URL：https://steamcommunity.com/sharedfiles/filedetails/?id=3851655751
+- 上传工作区：`D:\vibeprograms\ModUploader-win-x64\LampyStarBossRush`（`mod_id.txt` = 3851655751）。
+- 内容：dll 39,424 B + json 413 B + pck 123,180 B = 163,017 B；封面 512×512（`build/workshop-image.png`）。
+- 工坊 tags：`Bosses`、`Events`；`dependencies` 字段为空。模组 manifest 已声明 `STS2-RitsuLib` >= 0.6.16，游戏加载器会校验。
+- **已知**：尝试把工坊依赖写成非空数组（数字或字符串）都会触发上传器配置解析失败；只更新依赖的二次上传遇到 `k_EResultFail`（Steam 上传会话问题，原条目未损坏）。若必须在工坊页面显示依赖，建议在 Steam 网页手动添加，或重启 Steam 后重试。
+- 后续发版：更新 `content/` 三件套和 `workshop.json` 的 `changeNote`，运行 `ModUploader.exe upload -w <workspace>`。

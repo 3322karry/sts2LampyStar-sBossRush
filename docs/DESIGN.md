@@ -75,7 +75,7 @@
 `Neow.GenerateInitialOptions` postfix 追加 `EventOption`（LocString 来自模组 I18N 虚拟表）。
 
 回调：
-1. `CardCreationOptions.ForNonCombatWithUniformOdds([角色卡池, 无色卡池])`
+1. `CardCreationOptions.ForNonCombatWithUniformOdds([角色卡池])`（0.3.1 起不含无色卡）
 2. `CardFactory.CreateForReward(player, 30, options)`
 3. `CardSelectCmd.FromSimpleGridForRewards(new BlockingPlayerChoiceContext(), cards, player, prefs)`
    - `CardSelectorPrefs(prompt, 0, 30) { Cancelable = true }`，支持任意张。
@@ -123,7 +123,7 @@ Boss Rush 下把 `JUZU_BRACELET`、`FISHING_ROD`、`PRAYER_WHEEL` 判为不可�
 - 同一幕内 Boss 可重复；若需要“不重复/全局唯一”需再加每幕已用集合。
 - Boss 地图节点统一用骷髅图标，不显示具体 Boss 头像。
 - 仅单人；多人 lobby 未适配。
-- Neow 30 选牌使用角色卡池 + 无色卡池；Mod 角色的卡池通过 `player.Character.CardPool` 自动适配。
+- Neow 30 选牌使用角色卡池（0.3.1 起不含无色卡池）；Mod 角色的卡池通过 `player.Character.CardPool` 自动适配。
 - `RunState.Rng.UpFront` 被 Boss 抽取消耗，可能与原版“预留随机数”语义有细微差异；不影响可玩性。
 
 ## 5. 测试入口
