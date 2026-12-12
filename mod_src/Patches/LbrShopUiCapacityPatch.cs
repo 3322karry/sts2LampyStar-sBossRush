@@ -13,12 +13,14 @@ namespace LampyStarBossRush.Patches;
 
 /// <summary>
 /// LBR 商店 UI：
-/// 1. 原版场景每种槽位固定 5/2/3/3，初始化前复制到 21/6/9/11；
-/// 2. 初始化后把所有槽位重排成同心双环（单环在 1392×787 下放不下 41 个可读槽位）。
+/// 1. 初始化前把原版 5/2/3/3 槽位扩展到 21/6/9/11；
+/// 2. 初始化后保留槽位在原分类容器内（避免卡面视觉脱离），把容器按表格重排并放进一个纵向滚动容器。
 /// </summary>
 [HarmonyPatch(typeof(NMerchantInventory), nameof(NMerchantInventory.Initialize))]
 public static class LbrShopUiPatch
 {
+    private const int Columns = 6;
+
     [HarmonyPrefix]
     public static void Prefix(NMerchantInventory __instance, MerchantInventory inventory)
     {
@@ -45,42 +47,90 @@ public static class LbrShopUiPatch
         }
 
         Control? root = __instance.GetNodeOrNull<Control>("%SlotsContainer");
-        if (root == null)
+        if (root == null || root.GetNodeOrNull<Control>("LbrShopScroll") != null)
         {
             return;
         }
 
-        List<NMerchantCard> cards = root.GetChildrenRecursive<NMerchantCard>().ToList();
-        List<NMerchantRelic> relics = root.GetChildrenRecursive<NMerchantRelic>().ToList();
-        List<NMerchantPotion> potions = root.GetChildrenRecursive<NMerchantPotion>().ToList();
-        List<NMerchantCardRemoval> removals = root.GetChildrenRecursive<NMerchantCardRemoval>().ToList();
-        if (removals.Count == 0)
+        var scroll = new ScrollContainer
         {
-            NMerchantCardRemoval? removal = __instance.GetNodeOrNull<NMerchantCardRemoval>("%MerchantCardRemoval");
-            if (removal != null)
+            Name = "LbrShopScroll",
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Auto,
+            ClipContents = true
+        };
+        root.AddChild(scroll);
+        scroll.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+
+        var column = new VBoxContainer
+        {
+            Name = "LbrShopTable",
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        column.AddThemeConstantOverride("separation", 12);
+        scroll.AddChild(column);
+
+        int total = 0;
+        foreach (string path in new[] { "%CharacterCards", "%ColorlessCards", "%Relics", "%Potions" })
+        {
+            Control? container = __instance.GetNodeOrNull<Control>(path);
+            if (container == null)
             {
-                removals.Add(removal);
+                continue;
             }
+
+            total += ArrangeContainer(container, column);
         }
 
-        Vector2 size = root.Size;
-        if (size.X < 100f || size.Y < 100f)
+        NMerchantCardRemoval? removal = __instance.GetNodeOrNull<NMerchantCardRemoval>("%MerchantCardRemoval");
+        if (removal != null)
         {
-            size = new Vector2(1392f, 787f);
+            if (removal.GetParent() != column)
+            {
+                removal.Reparent(column, keepGlobalTransform: false);
+            }
+            removal.CustomMinimumSize = new Vector2(120, 120);
+            total++;
         }
-        Vector2 center = size * 0.5f;
 
-        LayoutRing(cards.Cast<NMerchantSlot>().ToList(), root, center, size.X * 0.44f, size.Y * 0.34f, 0.52f);
-        LayoutRing(
-            relics.Cast<NMerchantSlot>().Concat(potions).Concat(removals).ToList(),
-            root,
-            center,
-            size.X * 0.29f,
-            size.Y * 0.22f,
-            0.44f);
+        Log.Info($"[LampyStarBossRush] arranged LBR shop table: slots={total}, columns={Columns}");
+    }
 
-        Log.Info($"[LampyStarBossRush] arranged LBR shop ring: cards={cards.Count}, " +
-                 $"relics={relics.Count}, potions={potions.Count}, removal={removals.Count}");
+    private static int ArrangeContainer(Control container, VBoxContainer column)
+    {
+        List<NMerchantSlot> slots = container.GetChildrenRecursive<NMerchantSlot>().ToList();
+        if (slots.Count == 0)
+        {
+            return 0;
+        }
+
+        Vector2 cell = slots[0].Size;
+        if (cell.X < 40f || cell.Y < 40f)
+        {
+            cell = new Vector2(150f, 210f);
+        }
+
+        // 槽位保持原父级，只改容器内位置，避免 NCard 卡面视觉脱离槽位。
+        for (int i = 0; i < slots.Count; i++)
+        {
+            NMerchantSlot slot = slots[i];
+            int col = i % Columns;
+            int row = i / Columns;
+            slot.Position = new Vector2(col * (cell.X + 8f), row * (cell.Y + 8f));
+        }
+
+        int rows = (slots.Count + Columns - 1) / Columns;
+        container.ClipContents = false;
+        container.CustomMinimumSize = new Vector2(
+            Columns * (cell.X + 8f),
+            rows * (cell.Y + 8f));
+        container.Size = container.CustomMinimumSize;
+
+        if (container.GetParent() != column)
+        {
+            container.Reparent(column, keepGlobalTransform: false);
+        }
+        return slots.Count;
     }
 
     private static bool IsLbrShop()
@@ -101,34 +151,6 @@ public static class LbrShopUiPatch
         {
             Node clone = container.GetChild(0).Duplicate();
             container.AddChild(clone);
-        }
-    }
-
-    private static void LayoutRing(
-        IReadOnlyList<NMerchantSlot> slots,
-        Control root,
-        Vector2 center,
-        float radiusX,
-        float radiusY,
-        float scale)
-    {
-        if (slots.Count == 0)
-        {
-            return;
-        }
-
-        Vector2 rootGlobal = root.GlobalPosition;
-        for (int i = 0; i < slots.Count; i++)
-        {
-            NMerchantSlot slot = slots[i];
-            float angle = -Mathf.Pi / 2f + Mathf.Tau * i / slots.Count;
-            Vector2 target = center + new Vector2(
-                Mathf.Cos(angle) * radiusX,
-                Mathf.Sin(angle) * radiusY);
-
-            slot.Scale = Vector2.One * scale;
-            slot.PivotOffset = slot.Size * 0.5f;
-            slot.GlobalPosition = rootGlobal + target - slot.Size * 0.5f;
         }
     }
 }
