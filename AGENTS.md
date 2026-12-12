@@ -157,3 +157,12 @@ pwsh -File tools/install.ps1          # 先关游戏
   - Act3 双 Boss、最终三 Boss 战斗与奖励未测。
 - **已知噪声**：`FinalTripleBossEncounter` 的 `run_history` 图标资源缺失，日志报错但不阻断；可后续补自定义图标。
 - **发布状态**：0.4.0-dev 仅本机安装，**未上传 Steam**；线上仍为 0.3.1（3851655751）。
+
+## 11. LBR 商店 MCP 实机验证（2026-12-12）
+
+- 启动方式：`BOSS_RUSH_AUTOSTART=1` + `BOSS_RUSH_DEBUG_SHOP=1`（debug 跳到 Act1 LBR 商店坐标），MCP REST 返回 `state_type=shop`。
+- 库存计数（MCP）：`card=21`（15 角色 + 6 无色）、`relic=9`、`potion=11`、`card_removal=1 price=120 is_stocked=true`。
+- 价格：卡牌示例 33/48/50/51/25/56/116，符合 ×0.65 后的区间；删牌固定 120。
+- 截图：`docs/lbr-shop-0.4.0.png`。
+- **UI 发现**：原版商店场景只有 5/2/3/3 个槽位，复制出的额外槽位与原件重叠，截图只显示 7 张卡 / 6 个遗物 / 3 瓶药水；库存数据本身完整。**环状排布尚未实现**。
+- 下一步：在 `LbrShopUiCapacityPatch` 后按环形/网格重排所有槽位（或自建商店场景），再补截图验证全部 21/9/11。
