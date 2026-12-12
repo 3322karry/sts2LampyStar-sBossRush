@@ -18,6 +18,9 @@ public sealed class LbrRestSite : ModEventTemplate
 {
     public override string LocTable => ModEntry.LocTableId;
 
+    public override EventAssetProfile AssetProfile =>
+        new(InitialPortraitPath: "res://images/events/self_help_book.png");
+
     public override LocString InitialDescription => new(ModEntry.LocTableId, "lbr_rest.description");
 
     protected override IReadOnlyList<EventOption> GenerateInitialOptions()

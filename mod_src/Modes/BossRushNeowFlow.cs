@@ -49,7 +49,7 @@ public static class BossRushNeowFlow
 
         await BossRushCardChoice.ChooseTenAsync(neow);
         await ChooseAncientRelicAsync(player);
-        Finish(neow);
+        // 原版涅奥选项通常已经 SetEventFinished；这里不再重复结束事件。
     }
 
     private static async Task ChooseAncientRelicAsync(Player player)
