@@ -1,8 +1,18 @@
 {
   "boss_rush.mode.title": "Boss Rush",
   "boss_rush.mode.description": "Fight boss after boss in a dedicated arena.",
-  "boss_rush.neow.cards.title": "Choose from 30 cards",
-  "boss_rush.neow.cards.description": "Choose any number of cards from 30 and add them to your deck.",
-  "boss_rush.neow.cards.prompt": "Choose any number of cards",
-  "boss_rush.neow.cards.done": "The chosen cards join your deck."
+  "boss_rush.neow.cards.title": "Choose 10 of 30 cards",
+  "boss_rush.neow.cards.description": "Choose 10 character cards from 30 and add them to your deck.",
+  "boss_rush.neow.cards.prompt": "Choose 10 cards",
+  "boss_rush.neow.cards.done": "The chosen cards join your deck.",
+  "boss_rush.neow.done": "Neow's blessings are complete.",
+  "lbr_rest.title": "LBR Rest Point",
+  "lbr_rest.description": "The LBR rest point offers recovery services.",
+  "lbr_rest.heal25.title": "Heal 25% HP",
+  "lbr_rest.heal25.description": "Heal 25% of your max HP.",
+  "lbr_rest.heal75.title": "Heal 75% HP",
+  "lbr_rest.heal75.description": "Heal 75% of your max HP and gain an Injury curse.",
+  "lbr_rest.done": "The LBR rest point has finished its service.",
+  "LAMPY_STAR_BOSS_RUSH_EVENT_LBR_REST_SITE.title": "LBR Rest Point",
+  "LAMPYSTARBOSS_RUSH_EVENT_LBR_REST_SITE.title": "LBR Rest Point"
 }

@@ -31,8 +31,14 @@ public static class BossRushBossPoolPatch
             return;
         }
 
+        if (BossRushLayout.IsFinalBoss(state))
+        {
+            __result = ModelDb.Encounter<FinalTripleBossEncounter>();
+            return;
+        }
+
         List<EncounterModel> bosses = __instance.AllBossEncounters
-            .Where(e => e is not DeprecatedEncounter)
+            .Where(e => e is not DeprecatedEncounter && e is not FinalTripleBossEncounter)
             .ToList();
         if (bosses.Count == 0)
         {

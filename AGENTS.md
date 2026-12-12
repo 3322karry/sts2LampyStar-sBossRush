@@ -1,15 +1,15 @@
 # AGENTS.md — LampyStar's Boss Rush 项目记忆
 
-> 新会话接手先读本文件，再读 `docs/DESIGN.md`。最后更新：2026-12-06（0.3.1 涅奥选牌去掉无色）。
+> 新会话接手先读本文件，再读 `docs/DESIGN.md`。最后更新：2026-12-12（0.4.0-dev 0.115）。
 
 ## 1. 项目概览
 
 - **是什么**：《杀戮尖塔 2》的 Boss Rush（首领连战 / boss 竞技场）模式模组，基于 **RitsuLib** 开发。
 - **作者 / 署名**：LampyStar_灯星兰。
 - **Mod id / 程序集 / pck 根目录**：`LampyStarBossRush`；pck 内路径统一 `res://LampyStarBossRush/...`。
-- **目标游戏**：0.114.0（`sts2.dll` 10,700,288 B）。
-- **RitsuLib**：0.6.16，引用 `compat/0.114.0`。
-- **当前版本**：0.3.1（Boss Rush 可玩：固定地图 + Boss 池 + 分层血量倍率 + A9 + 金币 + 涅奥 30 选牌 + 遗物/负面事件过滤；涅奥选牌仅角色卡池）。
+- **目标游戏**：0.115.0（`sts2.dll` 10,914,816 B）。
+- **RitsuLib**：0.6.19，引用 `compat/0.114.0`。
+- **当前版本**：0.4.0-dev（0.115.0；固定地图 + 并列三选一 + LBR 回复点/商店 + 三阶段涅奥 + 最终三 Boss + Act3 双 Boss）。
 
 ### 路径
 
@@ -138,3 +138,22 @@ pwsh -File tools/install.ps1          # 先关游戏
 - 工坊 tags：`Bosses`、`Events`；`dependencies` 字段为空。模组 manifest 已声明 `STS2-RitsuLib` >= 0.6.16，游戏加载器会校验。
 - **已知**：尝试把工坊依赖写成非空数组（数字或字符串）都会触发上传器配置解析失败；只更新依赖的二次上传遇到 `k_EResultFail`（Steam 上传会话问题，原条目未损坏）。若必须在工坊页面显示依赖，建议在 Steam 网页手动添加，或重启 Steam 后重试。
 - 后续发版：更新 `content/` 三件套和 `workshop.json` 的 `changeNote`，运行 `ModUploader.exe upload -w <workspace>`。
+
+## 10. 0.4.0-dev（0.115.0 / RitsuLib 0.6.19）
+
+- **目标升级**：csproj 指向 `libs/game/0.115.0` + `libs/ritsu-0.115.0`（compat 0.114.0）；manifest `min_game_version=0.115.0`、RitsuLib >= 0.6.19。
+- **代码落地**：
+  - 涅奥三阶段（原版选项 → 30 选 10 无无色 → 随机三先古遗物）：`BossRushNeowPatch` + `BossRushNeowFlow` + `BossRushCardChoice`。
+  - LBR 回复点事件 `LbrRestSite`，以及固定坐标 `PullNextEvent` 强制。
+  - 地图改为 `BossRushLayout` 驱动：Act1/2 3 轮、Act3 2 轮；非最终 Boss → LBR 回复点 → 并列 `{?，LBR 商店，火堆}`；单行之字形。
+  - 最终 Boss：`FinalTripleBossEncounter`（Queen + TestSubject + Aeonglass），HP ×0.45。
+  - Act3 非最终 Boss 25% 双 Boss：`BossRushDoubleBossPatch`，每个额外 ×0.5 HP。
+  - Boss 额外奖励：`RewardsSet.WithRewardsFromRoom` postfix，追加随机稀有度卡组 + 非先古遗物。
+  - LBR 商店：`LbrShopInventory`（15 角色卡/6 无色/9 遗物/11 药水）、价格 ×0.65、删牌 120 且无限；`LbrShopUiCapacityPatch` 复制原版槽位。
+- **已实机**：0.115.0 加载 0.4.0；内容包 2 步注册；地图 Act1 rows=13；事件过滤 act1 38→18 / act2 37→20 / act3 33→15；稳定进入涅奥界面。
+- **未实机/待办**：
+  - 涅奥三阶段完整点击链路（30 选 10 → 先古三选一）未走通。
+  - LBR 商店槽位扩容/价格/无限删牌未打开验证；“环状排布”尚未实现（当前沿用原版布局）。
+  - Act3 双 Boss、最终三 Boss 战斗与奖励未测。
+- **已知噪声**：`FinalTripleBossEncounter` 的 `run_history` 图标资源缺失，日志报错但不阻断；可后续补自定义图标。
+- **发布状态**：0.4.0-dev 仅本机安装，**未上传 Steam**；线上仍为 0.3.1（3851655751）。

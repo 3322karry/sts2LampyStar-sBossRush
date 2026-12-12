@@ -1,8 +1,18 @@
 {
   "boss_rush.mode.title": "Boss Rush",
   "boss_rush.mode.description": "在专属竞技场中连续挑战首领。",
-  "boss_rush.neow.cards.title": "从 30 张牌中选择",
-  "boss_rush.neow.cards.description": "从 30 张牌中选择任意张加入牌库。",
-  "boss_rush.neow.cards.prompt": "选择任意张牌",
-  "boss_rush.neow.cards.done": "选中的卡牌已加入牌库。"
+  "boss_rush.neow.cards.title": "从 30 张牌中选择 10 张",
+  "boss_rush.neow.cards.description": "从 30 张角色牌中选择 10 张加入牌库。",
+  "boss_rush.neow.cards.prompt": "选择 10 张牌",
+  "boss_rush.neow.cards.done": "选中的卡牌已加入牌库。",
+  "boss_rush.neow.done": "涅奥的祝福已完成。",
+  "lbr_rest.title": "LBR回复点",
+  "lbr_rest.description": "LBR回复点，提供回复服务。",
+  "lbr_rest.heal25.title": "回复 25% 生命",
+  "lbr_rest.heal25.description": "回复最大生命值 25% 的生命。",
+  "lbr_rest.heal75.title": "回复 75% 生命",
+  "lbr_rest.heal75.description": "回复最大生命值 75% 的生命，并获得一张「受伤」诅咒。",
+  "lbr_rest.done": "LBR回复点完成了它的服务。",
+  "LAMPY_STAR_BOSS_RUSH_EVENT_LBR_REST_SITE.title": "LBR回复点",
+  "LAMPYSTARBOSS_RUSH_EVENT_LBR_REST_SITE.title": "LBR回复点"
 }

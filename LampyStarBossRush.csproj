@@ -13,9 +13,9 @@
     <!-- 本机游戏目录；仅 -p:DeployToGame=true 时使用 -->
     <Sts2Dir>D:\SteamLibrary\steamapps\common\Slay the Spire 2</Sts2Dir>
 
-    <!-- 引用程序集：游戏 0.114.0 + RitsuLib 0.6.16（含 compat/0.114.0） -->
-    <GameLibDir>libs\game\0.114.0</GameLibDir>
-    <RitsuLibDir>libs\ritsu-0.114.0</RitsuLibDir>
+    <!-- 引用程序集：游戏 0.115.0 + RitsuLib 0.6.19（compat/0.114.0） -->
+    <GameLibDir>libs\game\0.115.0</GameLibDir>
+    <RitsuLibDir>libs\ritsu-0.115.0</RitsuLibDir>
     <RitsuLibReferenceTarget>0.114.0</RitsuLibReferenceTarget>
   </PropertyGroup>
 

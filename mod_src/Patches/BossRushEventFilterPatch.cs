@@ -25,7 +25,7 @@ public static class BossRushEventFilterPatch
 
         RoomSet rooms = __instance.GetRoomsDebug();
         int before = rooms.events.Count;
-        rooms.events.RemoveAll(e => BossRushMode.IsBlockedEvent(e.Id.Entry));
+        rooms.events.RemoveAll(e => e is LbrRestSite || BossRushMode.IsBlockedEvent(e.Id.Entry));
         int after = rooms.events.Count;
 
         if (after == 0)

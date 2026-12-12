@@ -1,50 +1,68 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using HarmonyLib;
 using LampyStarBossRush.Modes;
 using MegaCrit.Sts2.Core.Events;
-using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace LampyStarBossRush.Patches;
 
 /// <summary>
-/// 在涅奥的初始选项中追加「从 30 张牌中选择任意张加入牌库」。
-/// 不注册 Modifier，因此不会触发原版“有 modifier 时替换整组涅奥选项”的分支。
+/// 把涅奥原版每个选项的回调包成：原选项结算 → 30 选 10 → 随机三先古遗物选一。
+/// 这样保留涅奥原有的遗物/祝福选择，不需要重写整个事件。
 /// </summary>
 [HarmonyPatch(typeof(Neow), "GenerateInitialOptions")]
 public static class BossRushNeowPatch
 {
-    private const string OptionKey = "BOSS_RUSH_CARDS";
-
     [HarmonyPostfix]
     public static void Postfix(Neow __instance, ref IReadOnlyList<EventOption> __result)
     {
         IRunState? runState = __instance.Owner?.RunState;
-        if (!BossRushMode.IsActive(runState))
-        {
-            return;
-        }
-        if (__result.Any(o => o.TextKey == OptionKey))
+        if (!BossRushMode.IsActive(runState) || !BossRushNeowFlow.TryMark(__instance))
         {
             return;
         }
 
-        var title = new LocString(ModEntry.LocTableId, "boss_rush.neow.cards.title");
-        var description = new LocString(ModEntry.LocTableId, "boss_rush.neow.cards.description");
-        var option = new EventOption(
-            __instance,
-            () => BossRushCardChoice.ChooseAsync(__instance),
-            title,
-            description,
-            OptionKey,
-            Array.Empty<IHoverTip>());
+        var wrapped = new List<EventOption>(__result.Count);
+        foreach (EventOption option in __result)
+        {
+            if (option.IsLocked)
+            {
+                wrapped.Add(option);
+                continue;
+            }
 
-        var options = __result.ToList();
-        options.Add(option);
-        __result = options;
+            var copy = new EventOption(
+                __instance,
+                async () =>
+                {
+                    await option.Chosen();
+                    await BossRushNeowFlow.RunAsync(__instance);
+                },
+                option.Title,
+                option.Description,
+                option.TextKey,
+                option.HoverTips);
+
+            if (option.Relic != null)
+            {
+                try
+                {
+                    copy.WithRelic(option.Relic);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn($"[LampyStarBossRush] could not copy Neow relic option: {ex.Message}");
+                }
+            }
+
+            wrapped.Add(copy);
+        }
+
+        __result = wrapped;
     }
 }

@@ -31,6 +31,14 @@ public static class BossRushBossHpPatch
         int original = __result.MaxHp;
         int actIndex = __instance.RunState.CurrentActIndex;
         decimal multiplier = BossRushMode.BossHpMultiplierForAct(actIndex);
+        if (__instance.Encounter is FinalTripleBossEncounter)
+        {
+            multiplier = 0.45m;
+        }
+        else if (BossRushLayout.IsDoubleBoss(__instance.RunState))
+        {
+            multiplier *= 0.5m;
+        }
         int hp = Math.Max(1, (int)Math.Round(
             original * multiplier,
             MidpointRounding.AwayFromZero));
