@@ -1,4 +1,3 @@
-using System.Linq;
 using Godot;
 using HarmonyLib;
 using LampyStarBossRush.Modes;
@@ -10,11 +9,11 @@ using MegaCrit.Sts2.Core.Runs;
 namespace LampyStarBossRush.Patches;
 
 /// <summary>
-/// LBR 集市每个商人只承担原版容量；第 1 个商人有 6 张角色卡，需要补一个卡槽。
-/// 不做整体重排/缩放，避免破坏 NCard 的卡面视觉。
+/// 原版商店场景每种槽位是固定数量（5 卡 / 2 无色 / 3 遗物 / 3 药水）。
+/// LBR 商店库存更大，初始化前先复制槽位节点，避免 GetChild 越界。
 /// </summary>
 [HarmonyPatch(typeof(NMerchantInventory), nameof(NMerchantInventory.Initialize))]
-public static class LbrShopUiPatch
+public static class LbrShopUiCapacityPatch
 {
     [HarmonyPrefix]
     public static void Prefix(NMerchantInventory __instance, MerchantInventory inventory)
@@ -29,7 +28,7 @@ public static class LbrShopUiPatch
         Expand(__instance, "%ColorlessCards", inventory.ColorlessCardEntries.Count);
         Expand(__instance, "%Relics", inventory.RelicEntries.Count);
         Expand(__instance, "%Potions", inventory.PotionEntries.Count);
-        Log.Info($"[LampyStarBossRush] LBR merchant slots: " +
+        Log.Info($"[LampyStarBossRush] expanded LBR shop slots: " +
                  $"{inventory.CharacterCardEntries.Count}/{inventory.ColorlessCardEntries.Count}/" +
                  $"{inventory.RelicEntries.Count}/{inventory.PotionEntries.Count}");
     }
