@@ -20,8 +20,8 @@ public static class LbrShopInventoryPatch
             return true;
         }
 
-        __result = LbrShopInventory.Create(player);
-        Log.Info("[LampyStarBossRush] created LBR shop inventory");
+        __result = LbrBazaar.GetOrCreate(player)[0];
+        Log.Info("[LampyStarBossRush] created LBR bazaar inventories (4 merchants)");
         return false;
     }
 }
