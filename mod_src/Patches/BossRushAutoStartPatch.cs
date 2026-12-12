@@ -96,6 +96,37 @@ public static class BossRushAutoStartPatch
             }
         }
 
+        if (System.Environment.GetEnvironmentVariable("BOSS_RUSH_DEBUG_SHOP") == "1")
+        {
+            await Task.Delay(1500);
+            RunState? shopState = RunManager.Instance.DebugOnlyGetState();
+            if (shopState == null)
+            {
+                Log.Error("[LampyStarBossRush] debug shop: no run state");
+                return;
+            }
+
+            IReadOnlyList<BossRushRow> rows = BossRushLayout.Build(shopState.CurrentActIndex);
+            for (int row = 0; row < rows.Count; row++)
+            {
+                foreach (BossRushPointSpec spec in rows[row].Points)
+                {
+                    if (spec.Kind != BossRushNodeKind.LbrShop)
+                    {
+                        continue;
+                    }
+
+                    var coord = new MapCoord(spec.Col, row + 1);
+                    Log.Info($"[LampyStarBossRush] debug shop: jumping to {coord}");
+                    await RunManager.Instance.EnterMapCoordDebug(coord, RoomType.Shop, MapPointType.Shop);
+                    return;
+                }
+            }
+
+            Log.Error("[LampyStarBossRush] debug shop: no LBR shop coordinate");
+            return;
+        }
+
         if (System.Environment.GetEnvironmentVariable("BOSS_RUSH_DEBUG_BOSS") != "1")
         {
             return;
