@@ -48,6 +48,19 @@ public sealed class NMerchantBazaarRoom : Control, IScreenContext
 
     public override void _Ready()
     {
+        try
+        {
+            BuildUi();
+            Log.Info($"[LampyStarBossRush] LBR bazaar room ready with {_inventories.Count} merchants");
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[LampyStarBossRush] LBR bazaar room _Ready failed: {ex}");
+        }
+    }
+
+    private void BuildUi()
+    {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
 
@@ -105,18 +118,33 @@ public sealed class NMerchantBazaarRoom : Control, IScreenContext
             _panel.Initialize(_inventories[0], MerchantRoom.Dialogue);
             _panel.MouseFilter = MouseFilterEnum.Ignore;
         }
-        Log.Info($"[LampyStarBossRush] LBR bazaar room ready with {_inventories.Count} merchants");
     }
 
     private NMerchantInventory? CreatePanel()
     {
         try
         {
-            PackedScene scene = PreloadManager.Cache.GetScene(SceneHelper.GetScenePath("rooms/merchant_room"));
-            NStandardMerchantRoom shell = scene.Instantiate<NStandardMerchantRoom>(PackedScene.GenEditState.Disabled);
-            var panel = shell.GetNode<NMerchantInventory>("%Inventory");
-            panel.Reparent(this, keepGlobalTransform: false);
-            shell.QueueFree();
+            PackedScene shellScene = PreloadManager.Cache.GetScene(SceneHelper.GetScenePath("rooms/merchant_room"));
+            NStandardMerchantRoom shell = shellScene.Instantiate<NStandardMerchantRoom>(PackedScene.GenEditState.Disabled);
+            var template = shell.GetNode<NMerchantInventory>("%Inventory");
+            string scenePath = template.SceneFilePath;
+            Log.Info($"[LampyStarBossRush] LBR shop panel scene path: '{scenePath}'");
+
+            NMerchantInventory panel;
+            if (!string.IsNullOrEmpty(scenePath))
+            {
+                PackedScene panelScene = PreloadManager.Cache.GetScene(scenePath);
+                panel = panelScene.Instantiate<NMerchantInventory>(PackedScene.GenEditState.Disabled);
+                shell.Free();
+            }
+            else
+            {
+                template.Reparent(this, keepGlobalTransform: false);
+                panel = template;
+                shell.QueueFree();
+            }
+
+            AddChild(panel);
             panel.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
             return panel;
         }
