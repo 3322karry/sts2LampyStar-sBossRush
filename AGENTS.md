@@ -181,3 +181,11 @@ pwsh -File tools/install.ps1          # 先关游戏
 - 发布内容：0.115.0 + RitsuLib 0.6.19；单 LBR 商店、并列 `{?，LBR 商店，火堆}` 地图；涅奥三阶段；LBR 回复点；Boss 额外奖励；Act3 双 Boss；最终三 Boss。
 - 已移除 4 商人 / 4 商店方案。
 - **已知**：LBR 商店沿用原版场景，超出 5/2/3/3 的槽位重叠，实际只显示约 7 卡 / 6 遗物 / 3 药水；库存/价格/删牌数据正确，UI 待分页修复。
+
+## 15. GitHub 发布（2026-12-13）
+
+- 仓库：https://github.com/3322karry/sts2LampyStar-sBossRush
+- 分支 `main` 已推送（merge commit `5b7ef0f`，包含远端 LICENSE）；tag `v0.4.0` 已推送。
+- Release `480136755`：https://github.com/3322karry/sts2LampyStar-sBossRush/releases/tag/v0.4.0
+  - 资产：`LampyStarBossRush.dll` 58,880 B、`LampyStarBossRush.json` 413 B、`LampyStarBossRush.pck` 124,416 B。
+- 远端初始 commit 只有 LICENSE；通过 `--allow-unrelated-histories` 合并，未覆盖远端文件。
