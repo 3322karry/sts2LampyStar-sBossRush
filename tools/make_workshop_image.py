@@ -65,7 +65,7 @@ def main() -> None:
     centered("首领连战模式", 438, font(FONT_CN, 24), (224, 179, 74))
     centered("Slay the Spire 2  ·  A9 Boss Arena", 480, font(FONT_BOLD, 14), (196, 184, 166))
 
-    d.text((SIZE - 64, SIZE - 34), "v0.3.1", font=font(FONT_BOLD, 13), fill=(160, 148, 132))
+    d.text((SIZE - 64, SIZE - 34), "v0.4.0", font=font(FONT_BOLD, 13), fill=(160, 148, 132))
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     img.save(OUT)
